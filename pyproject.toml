@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tabularguard"
+version = "0.1.0"
+description = "Offline CSV quality and spreadsheet formula-prefix audit CLI"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Utilities",
+    "Operating System :: OS Independent",
+]
+
+[project.scripts]
+tabularguard = "tabularguard:main"
+
+[tool.setuptools]
+py-modules = ["tabularguard"]

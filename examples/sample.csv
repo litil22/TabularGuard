@@ -1,0 +1,9 @@
+id,Name,Amount
+a001,Anita,490
+a002,Dev,120
+a001,Revised name,540
+,Unknown,200
+
+a004,Short record
+a005,Test,490,unexpected
+a006,Example,=1+1
