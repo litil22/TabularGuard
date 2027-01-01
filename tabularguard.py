@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import collections
 import csv
+import io
 import json
 import sys
 from dataclasses import asdict, dataclass, field
@@ -227,7 +228,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         options = dict(delimiter=delimiter, key_columns=tuple(args.key), max_details=args.max_details)
         if args.csv_file == "-":
-            # File encoding selection is not applied to externally supplied stdin.
+            # Keep the shell-selected encoding but reject undecodable bytes and
+            # preserve CSV record separators, just as with an opened file.
+            if isinstance(sys.stdin, io.TextIOWrapper):
+                sys.stdin.reconfigure(errors="strict", newline="")
             report = audit(sys.stdin, **options)
         else:
             with Path(args.csv_file).open(encoding=args.encoding, newline="") as handle:

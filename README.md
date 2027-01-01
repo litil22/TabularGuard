@@ -35,7 +35,7 @@ The package adds no runtime dependencies. Building it with pip may retrieve setu
 
 The first record must be the header. Key checks are optional: supply `--key id` or repeat the option to check a composite key (`--key account --key date`). Header/key-column matching is case-insensitive and ignores surrounding whitespace. Key **values** compare case-sensitively after trimming; only nonblank complete tuples count toward duplicate keys. All counts are independent, so one row can have multiple findings.
 
-The default delimiter is comma; set a single-character delimiter explicitly. UTF-8 with optional BOM is the default file encoding; `--encoding` can override it. For stdin, use `-` (stdin uses the shell's encoding).
+The default delimiter is comma; set a single-character delimiter explicitly. UTF-8 with optional BOM is the default file encoding; `--encoding` can override it. For stdin, use `-` (stdin uses the shell's encoding). Invalid encoded bytes are rejected rather than silently ignored, and LF, CRLF and CR record separators are preserved for CSV parsing.
 
 ## Reports and automation
 

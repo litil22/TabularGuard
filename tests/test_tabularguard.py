@@ -1,5 +1,6 @@
 from io import StringIO
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -131,6 +132,48 @@ class CliTests(unittest.TestCase):
         proc = self.run_cli("-", "--key", "id", "--json", stdin="id\n1\n2\n")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(json.loads(proc.stdout)["total_findings"], 0)
+
+    def run_cli_bytes(self, data, encoding="utf-8:surrogateescape"):
+        return subprocess.run(
+            [sys.executable, str(self.cli), "-", "--key", "id", "--json"],
+            input=data, capture_output=True, timeout=10,
+            env={**os.environ, "PYTHONIOENCODING": encoding},
+        )
+
+    def test_cli_invalid_stdin_bytes_fail_closed(self):
+        proc = self.run_cli_bytes(b"id,name\n1,\xff\n")
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(proc.stdout, b"")
+        self.assertIn(b"UnicodeDecodeError", proc.stderr)
+
+    def test_cli_stdin_preserves_shell_encoding(self):
+        proc = self.run_cli_bytes(b"id,name\n1,caf\xe9\n", encoding="cp1252:replace")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertTrue(json.loads(proc.stdout)["complete"])
+
+    def test_cli_cr_only_stdin_matches_file(self):
+        data = b'id,note\r1,"first\rsecond"\r1,other\r'
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input.csv"
+            source.write_bytes(data)
+            file_result = self.run_cli(str(source), "--key", "id", "--json")
+        stdin_result = self.run_cli_bytes(data)
+        self.assertEqual(file_result.returncode, 1)
+        self.assertEqual(stdin_result.returncode, 1, stdin_result.stderr)
+        self.assertEqual(json.loads(stdin_result.stdout), json.loads(file_result.stdout))
+        detail = json.loads(stdin_result.stdout)["details"][0]
+        self.assertEqual((detail["line"], detail["related_line"]), (4, 2))
+
+    def test_cli_crlf_and_lf_mixed_stdin_matches_file(self):
+        data = b'id,note\r\n1,"first\r\nsecond"\n1,other\r\n'
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input.csv"
+            source.write_bytes(data)
+            file_result = self.run_cli(str(source), "--key", "id", "--json")
+        stdin_result = self.run_cli_bytes(data)
+        self.assertEqual(file_result.returncode, 1)
+        self.assertEqual(stdin_result.returncode, 1, stdin_result.stderr)
+        self.assertEqual(json.loads(stdin_result.stdout), json.loads(file_result.stdout))
 
     def test_cli_findings_exit_one(self):
         proc = self.run_cli("-", "--key", "id", "--json", stdin="id\n1\n1\n")
